@@ -42,6 +42,10 @@ prediction-project/
 - Type hints on all function signatures and class attributes.
 - Docstrings only where the intent isn't obvious from the name/types.
 
+## Learning Log
+
+Maintain `learning-log.md` in the project root. Add a brief entry every time a meaningful step is completed. Keep entries concise — what was done and the key takeaway.
+
 ## Dataset
 
 California Housing (built into scikit-learn) — predicting median house value from census features.
