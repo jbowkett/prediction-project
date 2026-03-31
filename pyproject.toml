@@ -1,0 +1,28 @@
+[project]
+name = "prediction-project"
+version = "0.1.0"
+description = "End-to-end ML workflow: California Housing price prediction"
+requires-python = ">=3.12"
+dependencies = [
+    "scikit-learn>=1.5",
+    "pandas>=2.2",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "joblib>=1.4",
+    "jupyter>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "mypy>=1.10",
+    "pandas-stubs>=2.2",
+]
+
+[tool.mypy]
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
