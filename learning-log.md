@@ -134,3 +134,12 @@ If you omitted random_state (or passed None), you'd get a different model each r
 terrible for debugging and reproducibility, which is why data scientists almost always pin it during development.
 
 The 42 is just convention (a Hitchhiker's Guide reference) — any integer works.
+
+### Step 5: Model evaluation
+
+- Built `ModelEvaluator` and `EvaluationReport` in `src/model/evaluator.py`
+- Three metrics: R² (variance explained), MAE (average error), RMSE (penalises large errors)
+- `EvaluationReport` also carries residuals (actual - predicted) for diagnostic plots
+- **Key concept — overfitting:** training accuracy alone is meaningless. A model can memorise training data and still fail on new data. The train/test gap in metrics reveals how much overfitting is happening
+- **Key concept — residual analysis:** residuals should be randomly scattered around zero. Patterns in residuals (fan shapes, clusters) reveal systematic weaknesses — e.g. the $500k cap creates a cluster of under-predictions at the top end
+- **Key takeaway:** evaluation is the quality gate. The test set R² is the number that decides whether this model is worth deploying or needs more work
