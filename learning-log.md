@@ -190,29 +190,24 @@ That's just a sample — the list is huge. Random Forest is one of many. Broadly
 Tree-based models:
 
 - Decision Tree (single tree — Random Forest is many of these)
-- Gradient Boosted Trees (XGBoost, LightGBM, CatBoost) — often the best performers on tabular data like ours  
-
+- Gradient Boosted Trees (XGBoost, LightGBM, CatBoost) — often the best performers on tabular data like ours
 
 Linear models:
 
 - Linear Regression (the simplest — assumes a straight-line relationship)
-- Ridge, Lasso, ElasticNet (linear regression with constraints to prevent overfitting)  
-
+- Ridge, Lasso, ElasticNet (linear regression with constraints to prevent overfitting)
 
 Support Vector Machines (SVM):
 
-- Find optimal boundaries/surfaces in high-dimensional space  
-
+- Find optimal boundaries/surfaces in high-dimensional space
 
 Neural Networks / Deep Learning:
 
-- From simple multi-layer perceptrons to massive architectures (CNNs for images, transformers for text/LLMs)  
-
+- From simple multi-layer perceptrons to massive architectures (CNNs for images, transformers for text/LLMs)
 
 Nearest Neighbours:
 
-- k-NN — predicts based on the most similar training examples  
-
+- k-NN — predicts based on the most similar training examples
 
 Bayesian models, Gaussian Processes, ensemble methods... and many more.
 
@@ -222,3 +217,30 @@ Forests dominate in practice. Deep learning tends to shine more on unstructured 
 We picked Random Forest because it works well out of the box and doesn't need much tuning. If we wanted to squeeze out
 better accuracy, the typical next step would be trying XGBoost or LightGBM — they're the workhorses of competitive ML on
 tabular data.
+
+where would people usually store those models?...in source control?...or somewhere else?
+
+Not in source control — .joblib files are large binaries that don't diff well, which is why we put them in .gitignore.
+
+In practice, teams store model artefacts in dedicated registries or object storage:
+
+- MLflow — the most popular open-source option. It versions models, tracks which code/data/hyperparameters produced them,
+  and serves them via an API.
+- S3 / GCS / Azure Blob Storage — simple object storage with versioning. Many teams start here.
+- Weights & Biases (W&B) — popular in the deep learning world, combines experiment tracking with artefact storage.
+- DVC (Data Version Control) — sits on top of git and tracks large files (models, datasets) by storing pointers in git  
+  while the actual files live in S3/GCS.
+- SageMaker Model Registry, Vertex AI Model Registry — cloud-provider-managed options if you're already on AWS/GCP.  
+
+
+The general pattern is: git stores the code that produces the model, an artefact registry stores the model itself. The  
+registry usually also records metadata — which commit produced it, what the evaluation metrics were, which dataset version
+was used — so you can trace any deployed model back to its origins. This traceability is a big part of MLOps.
+
+### Step 7: Inference
+
+- Built `HousingPredictor` in `src/inference/predictor.py` — the production-facing interface
+- Loads all three artefacts at construction time, then applies the full pipeline per call: engineer → scale → predict
+- The caller passes raw features (8 columns) and gets back price predictions — no knowledge of internals needed
+- Supports single-row and batch prediction
+- **Key takeaway:** inference is where the ML workflow delivers value. Everything else (exploration, preparation, engineering, training, evaluation, serialisation) was in service of this: raw data in, predictions out
