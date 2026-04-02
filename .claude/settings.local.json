@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m venv .venv)",
+      "Bash(source .venv/bin/activate)",
+      "Bash(pip install:*)",
+      "Bash(source /Users/jamesbowkett/coding/mesh-repos/prediction-project/.venv/bin/activate)",
+      "Bash(python -m pytest tests/data/test_loader.py -v)",
+      "Bash(python -m pytest tests/data/test_splitter.py -v)",
+      "Bash(python -m pytest tests/data/test_preprocessor.py -v)",
+      "Bash(python -m pytest -v)",
+      "Bash(git -C /Users/jamesbowkett/coding/mesh-repos/prediction-project add src/data/loader.py src/data/splitter.py src/data/preprocessor.py tests/data/test_loader.py tests/data/test_splitter.py tests/data/test_preprocessor.py learning-log.md)",
+      "Bash(git -C:*)"
+    ]
+  }
+}
