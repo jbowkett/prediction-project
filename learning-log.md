@@ -60,3 +60,42 @@ expose the information in a more consumable form.
   In production ML systems, teams typically monitor prediction accuracy on an ongoing basis and retrain on a schedule  
    (weekly, monthly) or when accuracy drops below a threshold. This is the domain of MLOps — the operational side of ML  
    engineering, analogous to DevOps for traditional software.
+
+## 2026-04-02
+
+### Step 3: Feature engineering
+
+- Built `FeatureEngineer` in `src/features/engineer.py` — transforms raw columns into richer model inputs
+- Three engineered features: `RoomsPerBedroom` (spaciousness proxy), `PopulationPerHousehold` (density proxy), `LogPopulation` (compresses skewed distribution)
+- Immutable design — returns a new DataFrame, never mutates the input
+- **Key takeaway:** feature engineering is the "adapter layer" between raw data and what the model consumes. A simple model with great features often beats a complex model with raw features. Each engineered feature encodes domain knowledge that the model can't infer on its own
+
+#### LogPopulation
+
+LogPopulation is log(1 + Population) — we use log1p (log-plus-one) rather than plain log to safely handle any zero alues.
+
+##### Why it was chosen
+
+When we explored the data in Step 1, we saw that Population has a heavily skewed distribution — most block groups have
+populations in the hundreds/low thousands, but there's a long tail stretching out to 35,000+. Think of it like a
+salary distribution: most people earn a "normal" amount, but a few outliers earn enormously more.
+
+This is a problem for many ML algorithms because:
+
+1. Outliers dominate — those few blocks with populations of 20k-35k have outsized influence on the model, pulling it
+   toward fitting them at the expense of the majority
+2. Granularity is lost — the difference between 500 and 1,500 people might matter a lot for house prices, but when the
+   scale runs to 35k, the model treats that difference as noise
+
+##### What the log transform gives us
+
+The log function compresses the upper end and stretches the lower end. After transformation:
+
+- 100 → 4.6
+- 1,000 → 6.9
+- 10,000 → 9.2
+- 35,000 → 10.5
+
+So the gap between 100 and 1,000 (which matters) becomes 2.3 units, while the gap between 10,000 and 35,000 (less
+meaningful for house prices) becomes only 1.3 units. The resulting distribution is much closer to bell-shaped, which
+most algorithms work better with.

@@ -46,6 +46,10 @@ prediction-project/
 
 Maintain `learning-log.md` in the project root. Add a brief entry every time a meaningful step is completed. Keep entries concise — what was done and the key takeaway.
 
+## Notebook Demonstrations
+
+For every step in the workflow, add a corresponding section to the Jupyter notebook (`notebooks/01_explore_data.ipynb`) that demonstrates the production code in action with real data and visual output.
+
 ## Dataset
 
 California Housing (built into scikit-learn) — predicting median house value from census features.
