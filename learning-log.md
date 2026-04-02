@@ -25,20 +25,20 @@ In a raw DataFrame, features are just columns. But feature engineering is where 
 about creating new columns that make the data more useful to a model. Think of it like designing better DTOs that
 expose the information in a more consumable form.
 
-    Examples from our dataset:
+Examples from our dataset:
 
-    - Combining columns: AveRooms / AveBedrms could give a "non-bedroom room ratio" — a proxy for house spaciousness  that neither column captures alone
-    - Binning: turning continuous HouseAge into categories like "new", "mid", "old"
-    - Transformations: taking log(Population) to compress that skewed distribution into something more model-friendly
-    - Interaction features: MedInc * proximity_to_coast might capture that income matters more near the coast
-    - Derived features: from Latitude/Longitude you could compute "distance to nearest city centre"
+- Combining columns: AveRooms / AveBedrms could give a "non-bedroom room ratio" — a proxy for house spaciousness that neither column captures alone
+- Binning: turning continuous HouseAge into categories like "new", "mid", "old"
+- Transformations: taking log(Population) to compress that skewed distribution into something more model-friendly
+- Interaction features: MedInc * proximity_to_coast might capture that income matters more near the coast
+- Derived features: from Latitude/Longitude you could compute "distance to nearest city centre"
 
-    So the raw columns are your starting features, but feature engineering is the craft of manufacturing better inputs
-    from them. In Java terms: the raw data is like getting an unstructured JSON blob, and feature engineering is writing
-     the adapter layer that transforms it into the domain objects your business logic actually needs.
+So the raw columns are your starting features, but feature engineering is the craft of manufacturing better inputs
+from them. In Java terms: the raw data is like getting an unstructured JSON blob, and feature engineering is writing
+the adapter layer that transforms it into the domain objects your business logic actually needs.
 
-    It's widely considered the most impactful part of the ML workflow — a simple model with great features often beats a
-     complex model with raw features. We'll do this in Step 3.
+It's widely considered the most impactful part of the ML workflow — a simple model with great features often beats a
+complex model with raw features. We'll do this in Step 3.
 
 ### Step 2: Data preparation pipeline
 
@@ -49,17 +49,22 @@ expose the information in a more consumable form.
 - **Key concepts:** you always fit the scaler on training data only, then apply those same statistics to test data. This prevents "data leakage" — the test set must simulate unseen data
 - **Key takeaway:** the preparation layer is analogous to a data access layer in Java — typed containers in, typed containers out. The `SplitData` dataclass holds the four pieces (x_train, x_test, y_train, y_test) that every subsequent step needs
 
-- sklearn uses fit/transform as a universal interface across all its components — scalers, encoders, dimensionality reducers, even models. That consistency lets you chain arbitrary components into pipelines without caring what each one does internally.
-- There are a few flavours of this:
-  - Data drift — the input distribution changes (incomes rise, populations shift). Your preprocessing statistics become
-    stale. This is the one you've identified.
-  - Concept drift — the relationship between inputs and target changes. Maybe income used to strongly predict house  
-    value, but now remote work has changed the equation and location matters differently.
-  - Model decay — a catch-all term for "the model's accuracy gets worse over time" for any of the above reasons.
+#### sklearn's fit/transform pattern
 
-  In production ML systems, teams typically monitor prediction accuracy on an ongoing basis and retrain on a schedule  
-   (weekly, monthly) or when accuracy drops below a threshold. This is the domain of MLOps — the operational side of ML  
-   engineering, analogous to DevOps for traditional software.
+sklearn uses fit/transform as a universal interface across all its components — scalers, encoders, dimensionality reducers, even models. That consistency lets you chain arbitrary components into pipelines without caring what each one does internally.
+
+#### Drift and model decay
+
+There are a few flavours of this:
+- Data drift — the input distribution changes (incomes rise, populations shift). Your preprocessing statistics become
+  stale. This is the one you've identified.
+- Concept drift — the relationship between inputs and target changes. Maybe income used to strongly predict house  
+  value, but now remote work has changed the equation and location matters differently.
+- Model decay — a catch-all term for "the model's accuracy gets worse over time" for any of the above reasons.
+
+In production ML systems, teams typically monitor prediction accuracy on an ongoing basis and retrain on a schedule  
+(weekly, monthly) or when accuracy drops below a threshold. This is the domain of MLOps — the operational side of ML  
+engineering, analogous to DevOps for traditional software.
 
 ## 2026-04-02
 
@@ -110,6 +115,8 @@ most algorithms work better with.
 - **Key concept — pipeline order:** raw data → split → engineer features → scale → train. Each step feeds the next. Engineering and scaling are applied to both train and test sets, but the scaler is fit only on training data
 - **Key takeaway:** training is where the model writes its own implementation by studying examples. The `TrainedModel` object is the artefact — it contains all the learned rules and can make predictions on new data
 
+#### Where do the learned rules live?
+
 Right now, the learned rules live in memory inside the TrainedModel object — specifically within the
 sklearn.RandomForestRegressor instance stored as self.\_model. That object contains 100 decision trees, each with
 thousands of split rules like "if MedInc > 4.5 and Latitude < 35, predict 2.3".
@@ -122,6 +129,8 @@ model to a .joblib file in the models/ directory. Think of it like this:
   classes. You can load it later in a completely separate process and call predict() without retraining.
 
 The models/ directory and the .joblib extension in .gitignore are already set up waiting for that step.
+
+#### Deterministic training via random_state
 
 Yes, it's deterministic — that's exactly what random_state=42 does.
 
@@ -152,6 +161,8 @@ The 42 is just convention (a Hitchhiker's Guide reference) — any integer works
 - `.joblib` files are in `.gitignore` — they're binary artefacts, not source code. In a real project they'd be stored in an artefact registry (S3, MLflow, etc.)
 - **Key takeaway:** serialisation is what turns an in-memory experiment into a deployable artefact. Without it, you'd have to retrain from scratch every time you want to make a prediction
 
+#### The deployment bundle — what's essential?
+
 The FeatureEngineer class we built in Step 3 is actually stateless — it just does deterministic column math (divide  
 AveRooms by AveBedrms, take log of Population, etc.). It doesn't learn anything from data, so strictly speaking it doesn't
 need to be serialised. I saved it as part of the "deployment bundle" for completeness — so that whoever loads the model later has everything they need in one place. But honestly, it's the least important of the three files:
@@ -166,7 +177,9 @@ In a real production system, you'd more likely just deploy the source code for t
 rather than serialising it. I included it here to illustrate that the full inference pipeline has three stages (engineer →
 scale → predict), and all three need to be available at prediction time.
 
-decision trees are specific to Random Forest (and tree-based algorithms like Gradient Boosting, XGBoost, etc.).
+#### What different model types store when serialised
+
+Decision trees are specific to Random Forest (and tree-based algorithms like Gradient Boosting, XGBoost, etc.).
 Different model types store very different learned structures:
 
 - Linear Regression — stores a vector of coefficients (weights), one per feature, plus a bias term. That's it.
@@ -184,6 +197,8 @@ The real distinction between model types isn't how they generate decision trees 
 to learn the mapping from features to target. Trees partition the feature space into regions. Linear models find a
 hyperplane. Neural networks compose layers of nonlinear transformations. Each has different strengths, weaknesses, and
 assumptions about the data.
+
+#### Model types overview
 
 That's just a sample — the list is huge. Random Forest is one of many. Broadly, some common categories:
 
@@ -218,7 +233,7 @@ We picked Random Forest because it works well out of the box and doesn't need mu
 better accuracy, the typical next step would be trying XGBoost or LightGBM — they're the workhorses of competitive ML on
 tabular data.
 
-where would people usually store those models?...in source control?...or somewhere else?
+#### Where do teams store model artefacts?
 
 Not in source control — .joblib files are large binaries that don't diff well, which is why we put them in .gitignore.
 
