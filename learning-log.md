@@ -99,3 +99,38 @@ The log function compresses the upper end and stretches the lower end. After tra
 So the gap between 100 and 1,000 (which matters) becomes 2.3 units, while the gap between 10,000 and 35,000 (less
 meaningful for house prices) becomes only 1.3 units. The resulting distribution is much closer to bell-shaped, which
 most algorithms work better with.
+
+### Step 4: Model training
+
+- Built `ModelTrainer` and `TrainedModel` in `src/model/trainer.py`
+- `ModelTrainer` accepts hyperparameters (n_estimators, random_state) and returns a `TrainedModel`
+- `TrainedModel` wraps the fitted sklearn model, exposes `predict()` and `feature_importances()`
+- **Key concept — parameters vs hyperparameters:** hyperparameters are config you set before training (number of trees, seed); parameters are what the model learns from data (split rules in each tree). You control the former, the algorithm discovers the latter
+- **Key concept — Random Forest:** builds many decision trees on random subsets of data, then averages their predictions. Like a panel of experts who each see slightly different evidence — the consensus is more reliable than any individual
+- **Key concept — pipeline order:** raw data → split → engineer features → scale → train. Each step feeds the next. Engineering and scaling are applied to both train and test sets, but the scaler is fit only on training data
+- **Key takeaway:** training is where the model writes its own implementation by studying examples. The `TrainedModel` object is the artefact — it contains all the learned rules and can make predictions on new data
+
+Right now, the learned rules live in memory inside the TrainedModel object — specifically within the
+sklearn.RandomForestRegressor instance stored as self.\_model. That object contains 100 decision trees, each with
+thousands of split rules like "if MedInc > 4.5 and Latitude < 35, predict 2.3".
+
+We are not persisting them to disk yet — that's Step 6 (Serialise). That's where we'll use joblib to save the trained
+model to a .joblib file in the models/ directory. Think of it like this:
+
+- Right now: the model exists only in the running Python process. Kill the process, lose the model.
+- After Step 6: the model is serialised to a binary file on disk — like building a deployable JAR from your compiled
+  classes. You can load it later in a completely separate process and call predict() without retraining.
+
+The models/ directory and the .joblib extension in .gitignore are already set up waiting for that step.
+
+Yes, it's deterministic — that's exactly what random_state=42 does.
+
+Despite the name "Random Forest" (it uses randomness to select subsets of data and features for each tree), passing a
+fixed random_state seeds the random number generator so you get identical results every run with the same input data.
+
+In Java terms, it's like new Random(42) — same seed, same sequence of "random" choices, same output every time.
+
+If you omitted random_state (or passed None), you'd get a different model each run. That's fine for production but
+terrible for debugging and reproducibility, which is why data scientists almost always pin it during development.
+
+The 42 is just convention (a Hitchhiker's Guide reference) — any integer works.
