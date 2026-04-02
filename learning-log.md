@@ -143,3 +143,82 @@ The 42 is just convention (a Hitchhiker's Guide reference) — any integer works
 - **Key concept — overfitting:** training accuracy alone is meaningless. A model can memorise training data and still fail on new data. The train/test gap in metrics reveals how much overfitting is happening
 - **Key concept — residual analysis:** residuals should be randomly scattered around zero. Patterns in residuals (fan shapes, clusters) reveal systematic weaknesses — e.g. the $500k cap creates a cluster of under-predictions at the top end
 - **Key takeaway:** evaluation is the quality gate. The test set R² is the number that decides whether this model is worth deploying or needs more work
+
+### Step 6: Model serialisation
+
+- Built `ModelSerialiser` in `src/model/serialiser.py` — saves/loads `TrainedModel` objects using joblib
+- The deployment bundle is three files: the trained model, the preprocessor (with its learned scaling statistics), and the feature engineer
+- Loaded model produces identical predictions to the original — serialisation is lossless
+- `.joblib` files are in `.gitignore` — they're binary artefacts, not source code. In a real project they'd be stored in an artefact registry (S3, MLflow, etc.)
+- **Key takeaway:** serialisation is what turns an in-memory experiment into a deployable artefact. Without it, you'd have to retrain from scratch every time you want to make a prediction
+
+The FeatureEngineer class we built in Step 3 is actually stateless — it just does deterministic column math (divide  
+AveRooms by AveBedrms, take log of Population, etc.). It doesn't learn anything from data, so strictly speaking it doesn't
+need to be serialised. I saved it as part of the "deployment bundle" for completeness — so that whoever loads the model later has everything they need in one place. But honestly, it's the least important of the three files:
+
+- california_housing_rf.joblib — essential. Contains the 100 trained decision trees.
+- preprocessor.joblib — essential. Contains the learned mean/std values from training data, needed to scale new inputs
+  identically.
+- feature_engineer.joblib — nice-to-have. Just a copy of the stateless class. You could equally just import
+  FeatureEngineer from source and instantiate it fresh.
+
+In a real production system, you'd more likely just deploy the source code for the feature engineer alongside the model,
+rather than serialising it. I included it here to illustrate that the full inference pipeline has three stages (engineer →
+scale → predict), and all three need to be available at prediction time.
+
+decision trees are specific to Random Forest (and tree-based algorithms like Gradient Boosting, XGBoost, etc.).
+Different model types store very different learned structures:
+
+- Linear Regression — stores a vector of coefficients (weights), one per feature, plus a bias term. That's it.
+- Neural Networks — stores layers of weight matrices and bias vectors (millions of parameters in large models).
+- Support Vector Machines — stores support vectors (a subset of training points that define the decision boundary) and
+  their weights.
+- K-Nearest Neighbours — stores the entire training dataset (it has no "learning" step — it just looks up the closest
+  examples at prediction time).
+- Random Forest — stores many decision trees, each with split rules.
+
+So the serialised form varies significantly. What's common across all sklearn models is the interface: they all have fit()
+and predict(). But what gets written to disk when you serialise them is entirely different internal structures.
+
+The real distinction between model types isn't how they generate decision trees — it's what mathematical approach they use
+to learn the mapping from features to target. Trees partition the feature space into regions. Linear models find a
+hyperplane. Neural networks compose layers of nonlinear transformations. Each has different strengths, weaknesses, and
+assumptions about the data.
+
+That's just a sample — the list is huge. Random Forest is one of many. Broadly, some common categories:
+
+Tree-based models:
+
+- Decision Tree (single tree — Random Forest is many of these)
+- Gradient Boosted Trees (XGBoost, LightGBM, CatBoost) — often the best performers on tabular data like ours  
+
+
+Linear models:
+
+- Linear Regression (the simplest — assumes a straight-line relationship)
+- Ridge, Lasso, ElasticNet (linear regression with constraints to prevent overfitting)  
+
+
+Support Vector Machines (SVM):
+
+- Find optimal boundaries/surfaces in high-dimensional space  
+
+
+Neural Networks / Deep Learning:
+
+- From simple multi-layer perceptrons to massive architectures (CNNs for images, transformers for text/LLMs)  
+
+
+Nearest Neighbours:
+
+- k-NN — predicts based on the most similar training examples  
+
+
+Bayesian models, Gaussian Processes, ensemble methods... and many more.
+
+For tabular data like ours (rows and columns of structured numbers), gradient boosted trees (XGBoost/LightGBM) and Random
+Forests dominate in practice. Deep learning tends to shine more on unstructured data — images, text, audio.
+
+We picked Random Forest because it works well out of the box and doesn't need much tuning. If we wanted to squeeze out
+better accuracy, the typical next step would be trying XGBoost or LightGBM — they're the workhorses of competitive ML on
+tabular data.
