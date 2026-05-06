@@ -22,5 +22,4 @@ models/*.joblib
 .DS_Store
 
 # Standard training-topic structure (added during retrofit)
-materials-raw/
 repos/
