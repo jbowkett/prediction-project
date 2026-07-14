@@ -10,7 +10,16 @@
       "Bash(python -m pytest tests/data/test_preprocessor.py -v)",
       "Bash(python -m pytest -v)",
       "Bash(git -C /Users/jamesbowkett/coding/mesh-repos/prediction-project add src/data/loader.py src/data/splitter.py src/data/preprocessor.py tests/data/test_loader.py tests/data/test_splitter.py tests/data/test_preprocessor.py learning-log.md)",
-      "Bash(git -C:*)"
+      "Bash(git -C:*)",
+      "Bash(python -m pytest tests/features/test_engineer.py -v)",
+      "Bash(python -m pytest tests/model/test_trainer.py -v)",
+      "Bash(python -m pytest tests/model/test_evaluator.py -v)",
+      "Bash(python -m pytest tests/model/test_serialiser.py -v)",
+      "Bash(python3 -c \":*)",
+      "Bash(md5:*)",
+      "Bash(python -m pytest tests/inference/test_predictor.py -v)",
+      "Bash(gh auth:*)",
+      "Bash(gh repo:*)"
     ]
   }
 }
